@@ -93,6 +93,17 @@ check('不覆盖 shiki 配色', /^\s*--shiki-/m.test(styleText), false)
 check('backdrop-filter 只出现在 listArea', /^\s*backdrop-filter:/m.test(styleText) && /\[class\*="listArea"\][^{]*\{[^}]*backdrop-filter/s.test(styleText), true)
 check('样式表不含 filter: blur', /^\s*filter:\s*blur/m.test(styleText), false)
 
+// ── DSH 0.3 外壳：CSS Module 类名不再带 AppFrame，只剩 hash；按结构撤底 ──
+check('0.3 AppFrame 壳 transparent', /body\[data-dsh-beach-chatgpt\] #root > div > div[^{]*\{[^}]*background-color: transparent/s.test(styleText), true)
+check('0.3 AppFrame 标题栏条也 transparent', /body\[data-dsh-beach-chatgpt\] #root > div > div::before[^{]*\{[^}]*background-color: transparent/s.test(styleText), true)
+// :is(#root, …) 的特异性是 (1,1,1)（取最高项），会把侧栏玻璃和正文底衬都压掉；必须 :where()
+check('透明基底用 :where（不能让 #root 抬特异性）', /body\[data-dsh-beach-chatgpt\] :where\(\s*#root,/.test(styleText), true)
+check('底衬只铺最外层 data-chat-flow', styleText.includes('[data-chat-flow]:not([data-chat-flow] [data-chat-flow])'), true)
+check('0.3 rightbar 补面板玻璃', styleText.includes('body[data-dsh-beach-chatgpt] [class*="rightbarCol"]'), true)
+check('时间线主按钮文字不用透明 bg-base', /\.dsh-timeline \.timeline-primary[^{]*\{[^}]*color: rgb\(var\(--beach-glass-rgb\)\)/s.test(styleText), true)
+check('会话内容宽度放大（0.3 默认被 880 封顶）', styleText.includes('--dsh-chat-content-width-resolved: var(') && styleText.includes('var(--dsh-conversation-column-width) * 0.86'), true)
+check('底衬列留内边距（不再贴字）', /\[data-chat-flow\]:not\(\[data-chat-flow\] \[data-chat-flow\]\)[^{]*\{[^}]*padding: 18px 28px/s.test(styleText), true)
+
 // ── 终端外壳：容器感来自外框/顶栏，而不是动 output ─────────────
 check('纸卡外框 0.14', styleText.includes('0 0 0 1px rgba(82, 124, 117, 0.14)'), true)
 check('终端顶栏比代码顶栏深一档', styleText.includes('rgba(235, 241, 238, 0.92)'), true)
@@ -177,10 +188,15 @@ const clickByText = (text) => {
   return button
 }
 
+/* 滑杆一律按标签定位：面板里插一支新滑杆不该让旧断言错位。 */
+const rangeByLabel = (text) => [...shadowRoot().querySelectorAll('.dsh-beach-panel input[type="range"]')]
+  .find(input => input.closest('.dsh-beach-row').textContent.includes(text))
+
 const sliders = [...shadowRoot().querySelectorAll('.dsh-beach-panel input[type="range"]')]
-check('滑杆数量（侧栏/面板/输入框/模糊/遮罩/正文底衬）', sliders.length, 6)
-sliders[0].value = '80'
-sliders[0].dispatchEvent(new window.Event('input', { bubbles: true }))
+check('滑杆数量（侧栏/面板/输入框/模糊/遮罩/正文底衬/取景 X/取景 Y）', sliders.length, 8)
+const sidebarSlider = rangeByLabel('侧栏玻璃实度')
+sidebarSlider.value = '80'
+sidebarSlider.dispatchEvent(new window.Event('input', { bubbles: true }))
 check('拖动侧栏玻璃滑杆即时生效', body.style.getPropertyValue('--beach-glass-alpha'), '0.8')
 
 clickByText('暖褐')
@@ -218,13 +234,15 @@ check('浅色主题不受深色取色影响', inkTag().textContent.includes('#33
 
 // ── 正文底衬与文字阴影 ───────────────────────────────────────
 check('文字阴影默认开启', body.getAttribute('data-beach-text-shadow'), 'on')
-sliders[5].value = '40'
-sliders[5].dispatchEvent(new window.Event('input', { bubbles: true }))
+const textScrimSlider = rangeByLabel('正文底衬')
+textScrimSlider.value = '40'
+textScrimSlider.dispatchEvent(new window.Event('input', { bubbles: true }))
 check('正文底衬滑杆生效', body.style.getPropertyValue('--beach-text-scrim'), '0.4')
 
 // 输入框实度：滚动时历史文字透上来 → 用户推高它
-sliders[2].value = '100'
-sliders[2].dispatchEvent(new window.Event('input', { bubbles: true }))
+const inputSlider = rangeByLabel('输入框实度')
+inputSlider.value = '100'
+inputSlider.dispatchEvent(new window.Event('input', { bubbles: true }))
 check('输入框实度可调到完全不透明', body.style.getPropertyValue('--beach-input-alpha'), '1')
 check('输入卡片用独立底色变量', /\[data-composer-card\][^{]*\{[^}]*var\(--beach-input-surface\)/.test(styleText), true)
 // 输入卡之后的 dock 卡片（会话统计行）同样落在照片上，弱化档读不出来。
@@ -256,12 +274,29 @@ check('拒绝伪协议链接', body.style.getPropertyValue('--beach-art'), 'url(
 clickByText('完整显示')
 check('铺满方式', body.style.getPropertyValue('--beach-art-size'), 'contain')
 
+// ── 壁纸取景位置：两档共用同一对百分比变量 ───────────────────
+check('取景默认水平居中', body.style.getPropertyValue('--beach-wallpaper-x'), '50%')
+check('取景默认垂直居中', body.style.getPropertyValue('--beach-wallpaper-y'), '50%')
+check('壁纸层背景位置读取景变量', /background-position:[^;]*var\(--beach-wallpaper-x, 50%\) var\(--beach-wallpaper-y, 50%\)/s.test(styleText), true)
+
+const positionX = rangeByLabel('壁纸水平位置')
+positionX.value = '12'
+positionX.dispatchEvent(new window.Event('input', { bubbles: true }))
+check('水平取景即时生效', body.style.getPropertyValue('--beach-wallpaper-x'), '12%')
+const positionY = rangeByLabel('壁纸垂直位置')
+positionY.value = '88'
+positionY.dispatchEvent(new window.Event('input', { bubbles: true }))
+check('垂直取景即时生效', body.style.getPropertyValue('--beach-wallpaper-y'), '88%')
+await new Promise(resolve => setTimeout(resolve, 240))
+
 // ── 持久化与还原 ─────────────────────────────────────────────
 const stored = JSON.parse(window.localStorage.getItem('dsh-skin-beach-chatgpt:settings:v5'))
 check('设置已持久化', stored?.text, 'custom')
 check('自定义色已持久化', stored?.customInk, '#336699')
 check('正文底衬已持久化', stored?.textScrim, 40)
 check('壁纸来源已持久化', stored?.wallpaperSource?.kind, 'url')
+check('壁纸取景已持久化', stored?.wallpaperX, 12)
+check('壁纸取景纵向已持久化', stored?.wallpaperY, 88)
 
 clickByText('恢复默认')
 check('恢复默认：文字档位', body.getAttribute('data-beach-text'), 'custom')
@@ -269,9 +304,10 @@ check('恢复默认：浅色自定义色复位', inkTag().textContent.includes('
 check('恢复默认：深色自定义色复位', inkTag().textContent.includes('#e8edec'), true)
 check('恢复默认：文字阴影', body.getAttribute('data-beach-text-shadow'), 'on')
 check('恢复默认：壁纸来源', body.style.getPropertyValue('--beach-art'), '')
+check('恢复默认：壁纸取景复位', body.style.getPropertyValue('--beach-wallpaper-x'), '50%')
 
 // ── 滑杆拖动不会让面板消失（回归：一点就没） ─────────────────
-const glassSlider = shadowRoot().querySelector('.dsh-beach-panel input[type="range"]')
+const glassSlider = rangeByLabel('侧栏玻璃实度')
 for (const value of ['30', '45', '60', '72']) {
   glassSlider.value = value
   glassSlider.dispatchEvent(new window.Event('input', { bubbles: true }))
@@ -327,6 +363,7 @@ check('卸载后作用域属性移除', body.hasAttribute('data-dsh-beach-chatgp
 check('卸载后面板移除', shadowRoot().querySelectorAll('.dsh-beach-panel').length, 0)
 check('卸载后入口移除', shadowRoot().querySelectorAll('.dsh-beach-launcher').length, 0)
 check('卸载后内联变量清理', body.style.getPropertyValue('--beach-glass-alpha'), '')
+check('卸载后取景变量清理', body.style.getPropertyValue('--beach-wallpaper-x'), '')
 check('卸载后自定义色样式表移除', inkTag(), null)
 check('卸载后 theme-color 还原', window.document.querySelector('meta[name="theme-color"]').content, '#123456')
 check('卸载后暗色标记未被吞掉（body）', document.body.hasAttribute('data-ds-dark-theme'), true)

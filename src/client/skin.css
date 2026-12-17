@@ -114,7 +114,13 @@ body[data-dsh-beach-chatgpt] {
   background-color: #dceaf2;
   /* 三层自下而上：壁纸 → 晨昏遮罩 → 极轻灰青薄雾（0.06，只为压一压高光）。 */
   background-image: var(--beach-veil-layer), var(--beach-scrim), var(--beach-art);
-  background-position: center center, center center, center center;
+  /* 前两层遮罩恒定居中铺满；第三层是壁纸，取景位置交给面板的两个百分比
+     变量（50% 即居中）——铺满裁切时它决定裁掉哪一边，完整显示时它决定
+     留白落在哪一侧。 */
+  background-position:
+    center center,
+    center center,
+    var(--beach-wallpaper-x, 50%) var(--beach-wallpaper-y, 50%);
   background-repeat: repeat, no-repeat, no-repeat;
   /* 第一层是遮罩（永远铺满），第二层是壁纸，尺寸由面板的"铺满方式"决定。 */
   background-size: auto, cover, var(--beach-art-size, cover);
@@ -281,8 +287,13 @@ body[data-dsh-beach-chatgpt][data-ds-dark-theme][data-beach-wallpaper="off"] {
    背景一体：布局列全部透明，壁纸只在 body 上画一次
    ═══════════════════════════════════════════════════════════ */
 
-/* 外壳与每个布局列都不带自己的底色，否则壁纸会在列与列之间被切断。 */
-body[data-dsh-beach-chatgpt] :is(
+/* 外壳与每个布局列都不带自己的底色，否则壁纸会在列与列之间被切断。
+   这里必须用 :where() 而不是 :is()：列表里有 #root（ID 选择器），
+   :is() 的特异性取最高项 (1,1,0)，会把整条规则抬到 (1,1,1)，
+   把后面给侧栏补玻璃、给正文铺底衬的 (0,2,1) 规则全都压成无效
+   （透明规则胜出＝侧栏没玻璃、正文没底衬）。:where() 特异性为 0，
+   这条只当"默认透明"用，专门规则才盖得回来。 */
+body[data-dsh-beach-chatgpt] :where(
   #root,
   [class*="ConversationRoot"],
   [class*="AppFrame"],
@@ -293,6 +304,17 @@ body[data-dsh-beach-chatgpt] :is(
   [class*="sidebarCol"],
   [data-pane="sidebar"]
 ) {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* DSH 0.3 的 AppFrame 外壳：CSS Module 的类名不再带 "AppFrame"（hash 前缀
+   每次构建、每个 chunk 都会变），只能按结构取 —— #root 的唯一子 div 里
+   那一个 frame。Windows 标题栏模式下它和它的 ::before 标题栏条都以
+   --dsw-specific-sidebar-fill 作不透明底色（旧版走 --dsw-alias-bg-base，
+   皮肤早已把它设成 transparent）；不撤掉这一层，整张壁纸就被壳盖住看不见。 */
+body[data-dsh-beach-chatgpt] #root > div > div,
+body[data-dsh-beach-chatgpt] #root > div > div::before {
   background-color: transparent;
   background-image: none;
 }
@@ -449,6 +471,21 @@ body[data-dsh-beach-chatgpt] :is([class*="titlebar"], header[class*="header"]) {
   border-bottom: 0.5px solid rgba(82, 124, 117, 0.12);
 }
 
+/* ── 右侧栏（0.3 的 rightbar 列）：0.3 的 .rightbarCol 用 --dsw-alias-bg-base
+   做底；皮肤把这个 token 设成了 transparent，于是放在 rightbar 里的「时间线」
+   面板整列裸在壁纸上，正文、进度条直接和照片撞色。给它补一层面板玻璃
+   （与窗口其它面板同一支，跟着"面板实度"旋钮走）。 ── */
+body[data-dsh-beach-chatgpt] [class*="rightbarCol"] {
+  background-color: var(--beach-glass-strong);
+}
+
+/* 时间线的"主操作"按钮与 stats 的失败徽标把文字色写成了
+   --dsw-alias-bg-base（原本是白/底色）；皮肤已把它设成 transparent，
+   文字就隐形了。改回浅色墨，底色仍然是 --dsw-alias-label-primary。 */
+body[data-dsh-beach-chatgpt] :is(.dsh-timeline .timeline-primary, [class*="failPill"]) {
+  color: rgb(var(--beach-glass-rgb));
+}
+
 /* ── 会话正文的可读性：正文颜色、正文底衬、文字阴影 ─────────
    壁纸是照片，局部亮暗不可控；只在语义 token 上做映射不足以兜住
    "文字和它背后的画面撞色"这种情况，所以这里给正文一条显式的颜色基线，
@@ -489,12 +526,24 @@ body[data-dsh-beach-chatgpt] :is([class*="markdown"], [data-chat-flow]) :not(pre
   border-radius: 5px;
 }
 
+/* 0.3 的会话内容宽度默认 clamp(680px, 列宽 × 0.64, 880px)，宽屏也被 880px
+   封顶，比旧版窄一截。皮肤把内容宽度放大（仍尊重用户拖过的
+   --dsh-chat-user-width），并给底衬那一列留出内边距 —— 白框不再紧贴文字。 */
+body[data-dsh-beach-chatgpt] [data-conversation-content] {
+  --dsh-chat-content-width-resolved: var(
+    --dsh-chat-user-width,
+    clamp(780px, calc(var(--dsh-conversation-column-width) * 0.86), 1160px)
+  );
+}
+
 /* 底衬默认 0（完全透明，保持"背景一体"）；字看不清时在面板里往上推。 */
 /* 会话内容层：不是把字硬压在照片上，而是一层象牙白玻璃。
    关键是不透明度（默认 76%，面板里 0–80% 可调），不是模糊 —— 大面积
    backdrop-filter 会在滚动时持续重算，代价远大于它带来的那点质感。 */
-body[data-dsh-beach-chatgpt] [data-chat-flow] {
-  /* 刻意不给描边：正文区那一圈线在照片上很显眼，也把"整页一张图"切断。
+body[data-dsh-beach-chatgpt] [data-chat-flow]:not([data-chat-flow] [data-chat-flow]) {
+  /* 0.3 的 data-chat-flow 除了外层 column，每个 ChatGroupSeat 的 content 上
+     也挂着一份（上百个嵌套）。底衬只该铺一层：只挑最外层那个。
+     刻意不给描边：正文区那一圈线在照片上很显眼，也把"整页一张图"切断。
      只留底色 + 圆角 + 极淡投影，边界交给明度差去表达。 */
   /* 横向渐变而不是一整块白膜：左侧文字密，承托略强；右侧留给海面与阳光。
      三档都跟着"正文底衬"旋钮走，推高就是整体加重。 */
@@ -504,6 +553,11 @@ body[data-dsh-beach-chatgpt] [data-chat-flow] {
     rgb(var(--beach-scrim-rgb) / var(--beach-text-scrim, 0.56)) 48%,
     rgb(var(--beach-scrim-rgb) / clamp(0, calc(var(--beach-text-scrim, 0.56) - 0.24), 1)) 100%
   );
+  /* 白框离文字留一圈空隙，不再贴着字（原来 0 内边距，白块只比文字宽一点点）。
+     border-box：padding 算在 max-width 里，列宽就是我们设的内容宽度；
+     文字实际可用宽度 ≈ 内容宽度 − 56px。 */
+  box-sizing: border-box;
+  padding: 18px 28px;
   border: 0;
   border-radius: 14px;
   box-shadow: 0 4px 20px rgba(38, 56, 58, 0.05);

@@ -1,7 +1,7 @@
 # 交接文档 · 海边 ChatGPT 娘皮肤插件
 
 > **读者**：接手这个仓库的下一个会话（人或 AI）。本文件**自包含**——不需要任何前序对话即可上手。
-> **基线**：`55d3368`（2026-09-16）· 工作区 `tests/smoke.mjs` **134 条断言全绿**（含一轮视觉修订，见 §6 第 17–20 条）
+> **基线**：`189cde9`（2026-09-17）· 工作区 `tests/smoke.mjs` **149 条断言全绿**（含壁纸取景位置与一轮视觉修订，见 §6 第 17–20 条）
 > **状态**：功能与视觉均已定型，处于"只做微调、不重构"阶段
 
 ---
@@ -16,7 +16,7 @@ DeepSeek Harness（DSH）Web GUI 的**整页壁纸皮肤插件**：一张 4K 海
 
 | 项 | 值 |
 | --- | --- |
-| 本仓库（工作区） | `C:\Users\SirLi\Desktop\deepseek-harness\deepseek-harness\dsh-skin-beach-chatgpt` |
+| 本仓库（工作区） | `C:\Users\SirLi\Desktop\deepseek-harness\dsh-skin-beach-chatgpt` |
 | GitHub | `lingstudy-J/dsh-skin-beach-chatgpt`（署名：shiwu） |
 | 包名 | `dsh-client-ui-skin-beach-chatgpt` |
 | 本地安装副本 1 | `~/.dsh/plugins/dsh-skin-beach-chatgpt/`（由 install 脚本写入） |
@@ -33,14 +33,14 @@ DeepSeek Harness（DSH）Web GUI 的**整页壁纸皮肤插件**：一张 4K 海
 
 ### 已定型（不要再动）
 
-- 壁纸加载与切换：内置 / 本地图片 / 图片链接；铺满裁切 / 完整显示；壁纸显示开关
+- 壁纸加载与切换：内置 / 本地图片 / 图片链接；铺满裁切 / 完整显示；壁纸取景位置（水平 / 垂直各 0–100%，默认 50%）；壁纸显示开关
 - 外观模式：跟随系统 / 始终浅色（"始终浅色"会摘掉宿主的暗色标记）
 - 六档分层承托（顶栏 40% / 侧栏 57% / 正文 56% 横向渐变 / 用户气泡 78% / 输入框 82% / 面板 92%）
 - 青灰配色体系（正文 `#26383A`、标题 `#17292C`、链接 `#2E716C`、强调 `#527C75`）
 - 代码块 / Bash / Terminal 的**外壳**处理（内部一律官方）
 - 皮肤自带设置面板（右下角 🌊 / Alt+B）
 - 设置持久化（`localStorage` 键 `dsh-skin-beach-chatgpt:settings:v5`）
-- 134 条防回归断言
+- 149 条防回归断言
 
 ### 未完成 / 可选项
 
@@ -145,6 +145,9 @@ profile package.json
 | 18 | 侧栏列表底部有一条横向亮带 | 官方 `.fade`（列表底部 24px 渐隐）渐到 `--dsw-specific-sidebar-fill`＝纯玻璃，而它上面的承托区还多一层 22% 白 | 承托末尾 24px 收尾到 0，与 `.fade` 的 24px 对齐——渐隐终点与该处合成色一致 | 列表承托在底部收尾到 0（2 条） |
 | 19 | "会话 / 工作区"区域标题几乎看不见 | 该标题在 `[class*="listArea"]` **之外**，读的是被压到弱化档的全局 `label-tertiary`（实测该处背景亮度仅 0.19，对比 1.19:1） | 在侧栏作用域提到分组标题档。**`.searchButton` 是 `color: inherit`，但父级 `.search` 自带颜色，不会被连带改到**——改这类规则前必须连同子元素一起追一遍 | 区域标题提到分组标题档 |
 | 20 | 会话统计行（"37 轮 · 306 步 …"）在照片上读不出来 | composer dock 卡片与正文一样落在照片上，却仍读全局弱化档 | 提到次级档：`[data-composer-card] ~ *`（渲染在输入卡之后的 dock 卡片）。实测 3.13:1 → 5.06:1 | 统计行提到次级档 |
+| 21 | "4K 壁纸被裁切 / 选完整显示也铺不满全屏"，一度被当成 fit 渲染 bug | 本机 viewport 是 **1920×945（2.03:1）**，素材是标准 **16:9（1.778:1）**。比例不同必然二选一：cover 上下共裁约 135px，contain 左右各留约 120px。显示器本身是 16:9，差额来自浏览器标签栏/地址栏/书签栏。插件当时确实按声明在渲染（真机采样：contain 下图片四缘同时可见，未被 cover 顶替） | 不改 fit 语义；新增"壁纸取景位置"两个滑杆（0–100%，默认 50%），并把这组比例写进本表，避免下次再按 bug 排查 | 取景默认值 / 即时生效 / 已持久化 / 恢复默认复位 / 卸载清理 |
+| 22 | DSH Desktop 升级到 **0.3.0-rc.3** 后，插件行没了（desktop profile 的 `dsh.profile.bundles` 被重置，第三方 bundle 全被移出）；重新启用后皮肤属性、面板都在，但**壁纸不见**、整页只剩浅底色 | 0.3 的 AppFrame 改用 CSS Module 哈希类名（如 `mF3q-frame`，hash 前缀每次构建都变），不再匹配旧的 `[class*="AppFrame"]`。Windows 标题栏模式下 `html[data-windows-titlebar] .frame` 和 `.frame::before` 都以 `--dsw-specific-sidebar-fill` 作不透明底色，盖住 body 的整张壁纸 | 启用：`plugin_manager set_bundle dsh-client-ui-skin-beach-chatgpt enabled:true`。皮肤：skin.css 加结构选择器 `body[data-dsh-beach-chatgpt] #root > div > div`（及其 `::before`）撤底；不改 token、不改壁纸层 | 2 条「0.3 AppFrame 壳 transparent」断言；共 149 条 |
+| 23 | 0.3 后**正文文字直接压在照片上**（没底衬）、**侧栏也没玻璃**；时间线面板整列裸在壁纸上；面板「侧栏玻璃实度」显示 1% | 「背景一体」的透明基底写成 `body[…] :is(#root, …, [data-chat-flow], …)`；`:is()` 的特异性取最高项，`#root` 把整块抬到 (1,1,1)，把后面的 (0,2,1) 规则全压掉：侧栏玻璃 `background-color`、正文底衬 `background-image` 渐变 → 透明胜出。另 0.3 把 `data-chat-flow` 挂到 113 个嵌套元素（外层 column + 每个 ChatGroupSeat content），底衬全命中会叠很多层。0.3 的 `.rightbarCol` 以 `--dsw-alias-bg-base` 作底（被设成 transparent）→ 时间线裸壁纸；`.timeline-primary` 把 bg-base 当文字色 → 字透明。面板 range 初值把 0.57/0.82 当 0–100 传，读数 1%、旋钮在最左 | 透明基底改 `:where(…)` 归零特异性；底衬渐变限定 `[data-chat-flow]:not([data-chat-flow] [data-chat-flow])` 只铺最外层；`[class*="rightbarCol"]` 补 `var(--beach-glass-strong)`；`.timeline-primary`/`failPill` 文字改回 `rgb(var(--beach-glass-rgb))`；`sidebarGlass*100` / `panelGlass*100` 修滑杆初值。**改完 lib/client.js 必须重启 App 才载入新 bundle**：reload 只会拿到 host 缓存的旧模块，toggle bundle 也没用 | 4 条新断言（:where / 最外层底衬 / rightbar / timeline-primary），共 149 条 |
 
 ---
 
@@ -153,19 +156,19 @@ profile package.json
 ### 改 → 构建 → 测试 → 同步（一趟完整命令）
 
 ```bash
-cd /c/Users/SirLi/Desktop/deepseek-harness/deepseek-harness/dsh-skin-beach-chatgpt
+cd /c/Users/SirLi/Desktop/deepseek-harness/dsh-skin-beach-chatgpt
 node scripts/build.mjs && node --check lib/client.js
 JSDOM_PATH=/c/Users/SirLi/Desktop/deepseek-harness/deepseek-harness/node_modules/.pnpm/jsdom@29.1.1_@noble+hashes@2.3.0/node_modules/jsdom/lib/api.js \
   node tests/smoke.mjs    # 期望 "全部通过"
 
 # 同步三处安装副本（源目录 = 第 4 处）
-cd /c/Users/SirLi/Desktop/deepseek-harness/deepseek-harness
-cp -r dsh-skin-beach-chatgpt/. ~/.dsh/plugins/dsh-skin-beach-chatgpt/
+SRC=/c/Users/SirLi/Desktop/deepseek-harness/dsh-skin-beach-chatgpt
+cp -r "$SRC/." ~/.dsh/plugins/dsh-skin-beach-chatgpt/
 rm -rf ~/.dsh/plugins/dsh-skin-beach-chatgpt/.git
 for p in web desktop; do
   D=~/.dsh/profiles/$p/node_modules/dsh-client-ui-skin-beach-chatgpt
-  cp -f dsh-skin-beach-chatgpt/lib/client.js dsh-skin-beach-chatgpt/src/client/skin.css \
-        dsh-skin-beach-chatgpt/src/client/panel.js dsh-skin-beach-chatgpt/src/client/apply.js "$D/"
+  cp -f "$SRC/lib/client.js" "$SRC/src/client/skin.css" \
+        "$SRC/src/client/panel.js" "$SRC/src/client/apply.js" "$D/"
 done
 ```
 
@@ -198,7 +201,7 @@ git add -A && git commit -m "..." && git push origin main
 
 ## 8. 测试体系
 
-- 位置：`tests/smoke.mjs`，**134 条断言**，**测的是构建产物 `lib/client.js`**（DSH 装载的也是它，源码通过只是必要条件）
+- 位置：`tests/smoke.mjs`，**149 条断言**，**测的是构建产物 `lib/client.js`**（DSH 装载的也是它，源码通过只是必要条件）
 - 运行：需要 jsdom；本机可从 DSH 仓库的 pnpm store 借：
   `JSDOM_PATH=<repo>/node_modules/.pnpm/jsdom@29.1.1_@noble+hashes@2.3.0/node_modules/jsdom/lib/api.js node tests/smoke.mjs`
 - 面板在 Shadow DOM 内，测试通过 `host.shadowRoot` 查询
@@ -221,6 +224,7 @@ git add -A && git commit -m "..." && git push origin main
 | 皮肤面板 | `--beach-surface-solid` | `rgb(250 249 246 / .92)` |
 | 整页遮罩 | `--beach-scrim` | 0.16 / 0.30 |
 | 壁纸薄雾 | `--beach-veil` | `rgba(26,52,54,.06)` |
+| 壁纸取景 | `--beach-wallpaper-x` / `--beach-wallpaper-y` | 50% / 50% |
 
 文字：正文 `--beach-ink #26383a`、标题 `--beach-ink-strong #17292c`、小标题 `--beach-ink-h3 #243c3e`、次级 `--beach-ink-soft #52686a`、弱化 `--beach-ink-faint #78898a`、链接 `--beach-link #2e716c`（hover `#225b58`）、白晕 `rgba(255,255,255,.20)`（**标题不吃阴影**）。
 
@@ -263,4 +267,4 @@ git add -A && git commit -m "..." && git push origin main
 
 1. **先读 §3 硬约束，再读 §6 坑表**——这个项目 90% 的返工都来自这两处没读。
 2. **改任何东西之前先读 DSH 源码**确认稳定选择器：`.md-code-block`、`[data-terminal]`、`[role="treeitem"]`、`[aria-selected="true"]`、`.listArea` 这些都是从源码里确认过的。
-3. **改动必须配断言**。这个仓库没有类型检查、没有 e2e，134 条断言就是全部安全网。
+3. **改动必须配断言**。这个仓库没有类型检查、没有 e2e，149 条断言就是全部安全网。

@@ -33,6 +33,9 @@ export const DEFAULT_SETTINGS = {
   appearance: "auto",
   wallpaper: true,
   wallpaperFit: "cover",
+  // 壁纸取景位置（百分比，50 即居中）：铺满裁切时决定裁掉哪一边。
+  wallpaperX: 50,
+  wallpaperY: 50,
   wallpaperSource: { kind: "builtin", value: "", name: "" },
   showLauncher: true,
 };
@@ -330,6 +333,8 @@ export function loadSettings(storage) {
   settings.appearance = parsed.appearance === "light" ? "light" : DEFAULT_SETTINGS.appearance;
   settings.wallpaper = typeof parsed.wallpaper === "boolean" ? parsed.wallpaper : DEFAULT_SETTINGS.wallpaper;
   settings.wallpaperFit = parsed.wallpaperFit === "contain" ? "contain" : "cover";
+  settings.wallpaperX = clamp(parsed.wallpaperX, 0, 100, DEFAULT_SETTINGS.wallpaperX);
+  settings.wallpaperY = clamp(parsed.wallpaperY, 0, 100, DEFAULT_SETTINGS.wallpaperY);
   settings.wallpaperSource = sanitizeSource(parsed.wallpaperSource);
   settings.showLauncher = true;
   return settings;
@@ -363,6 +368,10 @@ export function applySettings(root, settings) {
   style.setProperty("--beach-blur", `${settings.blur}px`);
   style.setProperty("--beach-scrim-strength", String(settings.scrim / 100));
   style.setProperty("--beach-art-size", settings.wallpaperFit === "contain" ? "contain" : "cover");
+  /* 取景位置复用同一套百分比变量：cover 下决定裁掉哪一边、contain 下决定
+     留白落在哪一侧；50% 与皮肤原来的居中行为逐像素一致。 */
+  style.setProperty("--beach-wallpaper-x", `${settings.wallpaperX}%`);
+  style.setProperty("--beach-wallpaper-y", `${settings.wallpaperY}%`);
 
   const source = settings.wallpaperSource;
   if (source.kind === "builtin" || source.value === "") style.removeProperty("--beach-art");
@@ -422,6 +431,8 @@ export function clearSettings(root) {
     "--beach-blur",
     "--beach-scrim-strength",
     "--beach-art-size",
+    "--beach-wallpaper-x",
+    "--beach-wallpaper-y",
     "--beach-art",
     "--beach-text-scrim",
   ];
@@ -587,9 +598,9 @@ export function createSettingsPanel(options) {
     }, 180);
   };
 
-  const sidebarRow = rangeRow("侧栏玻璃实度", settings.sidebarGlass, 0, 100, 1,
+  const sidebarRow = rangeRow("侧栏玻璃实度", settings.sidebarGlass * 100, 0, 100, 1,
     value => `${Math.round(value)}%`, value => emitTransient({ sidebarGlass: value / 100 }));
-  const panelRow = rangeRow("面板实度（输入框/气泡）", settings.panelGlass, 30, 100, 1,
+  const panelRow = rangeRow("面板实度（输入框/气泡）", settings.panelGlass * 100, 30, 100, 1,
     value => `${Math.round(value)}%`, value => emitTransient({ panelGlass: value / 100 }));
   const inputRow = rangeRow("输入框实度（历史文字透上来时往上调）", settings.inputGlass * 100, 80, 100, 1,
     value => `${Math.round(value)}%`, value => emitTransient({ inputGlass: value / 100 }));
@@ -748,10 +759,21 @@ export function createSettingsPanel(options) {
     { value: "contain", label: "完整显示" },
   ], settings.wallpaperFit, value => emit({ wallpaperFit: value }));
 
+  /* 壁纸取景位置：0% 贴左/上边、100% 贴右/下边、50% 居中。铺满裁切档里
+     图片大于窗口，它决定保住构图的哪一部分；完整显示档里图片小于窗口，
+     它决定留白落在哪一侧。内置壁纸、本地图片与图片链接共用这一对变量，
+     取景逻辑不做来源分支。 */
+  const positionXRow = rangeRow("壁纸水平位置（铺满裁切时决定裁哪边）", settings.wallpaperX, 0, 100, 1,
+    value => `${Math.round(value)}%`, value => emitTransient({ wallpaperX: value }));
+  const positionYRow = rangeRow("壁纸垂直位置（铺满裁切时决定裁哪边）", settings.wallpaperY, 0, 100, 1,
+    value => `${Math.round(value)}%`, value => emitTransient({ wallpaperY: value }));
+
   const panel = element("div", { class: "dsh-beach-panel", hidden: "" }, [
     element("h4", { text: "海边 ChatGPT 娘 · 皮肤设置" }),
     element("div", { class: "dsh-beach-row" }, [sourceRow.node, fileRow$, urlRow$, sourceStatus]),
     fitRow.node,
+    positionXRow.node,
+    positionYRow.node,
     appearanceRow.node,
     wallpaperRow.node,
     sidebarRow.node,
@@ -818,6 +840,8 @@ export function createSettingsPanel(options) {
     appearanceRow.sync(settings.appearance);
     wallpaperRow.sync(settings.wallpaper);
     fitRow.sync(settings.wallpaperFit);
+    positionXRow.sync(settings.wallpaperX);
+    positionYRow.sync(settings.wallpaperY);
     sourceRow.sync("builtin");
     syncSourceRows("builtin");
     urlInput.value = "";

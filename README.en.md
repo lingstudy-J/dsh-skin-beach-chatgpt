@@ -203,6 +203,7 @@ The skin ships its own panel — no extra plugin required.
 | --- | --- | --- | --- |
 | Wallpaper source | bundled / local file / image URL | bundled | see below |
 | Fit | cover / contain | cover | cover crops but fills; contain shows everything |
+| **Wallpaper focus** | horizontal / vertical, 0–100% each | **50%** each | `background-position` percentages: 50% is centred; under cover it decides which part of the frame survives, under contain which side keeps the blank. Both directions share one pair of variables, and the bundled wallpaper, local files and image URLs all run through the same focus logic. A window wider than the image only has vertical crop room (and vice versa), so the other slider shows no visible change |
 | **Appearance** | follow system / always light | follow system | "always light" removes the host's dark marker so DSH renders light as well (restored on uninstall) |
 | Wallpaper | on / off | on | off keeps palette + glass only |
 | Sidebar glass | 0–100% | **57%** | the sidebar should read as a floating glass menu on the wallpaper; hierarchy comes from shadow, not from a darker fill |
