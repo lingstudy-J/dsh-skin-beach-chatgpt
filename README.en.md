@@ -1,6 +1,6 @@
 # Seaside ChatGPT-chan · dsh-skin-beach-chatgpt
 
-> A **full-page wallpaper skin plugin** for the DeepSeek Harness Web GUI: a 4K beach
+> A **full-page wallpaper skin plugin** for DeepSeek Harness (Web GUI / Desktop): a 4K beach
 > backdrop fills the window, the sidebar / title bar / composer / user bubbles become
 > glassmorphic panels, and light and dark themes each get their own palette
 > ("morning sea" and "dusk sea").
@@ -19,7 +19,7 @@
 - **One continuous wallpaper plus two adjustable glass layers** — the wallpaper is painted once on `body` (`fixed` + `cover`) and the layout columns stay transparent, so the image runs unbroken from sidebar to transcript; the transcript and the sidebar each carry a very light backing (56% / 57% by default; the transcript uses a **cool grey-white** rather than warm ivory) — **the wallpaper stays the protagonist**, no layer is a white slab. A 6% grey-teal veil sits on top, only to tame the sky and sea highlights.
 - **Light and dark themes** — "morning sea" and "dusk sea" (the same wallpaper dimmed into dusk, with dark glass on the UI layer). The panel's **appearance** row offers **follow system** (default: both themes) or **always light**, which removes the host's dark marker so DSH renders light as well.
 - **Never touches DSH's own popovers** — the semantic tokens and stacking contexts behind the settings dialog, menus, toasts and code blocks stay official. The skin neither recolours their backgrounds nor puts `backdrop-filter` on a container that hosts a popover (that would pin the popover to the container's layer). The **one exception** is the sidebar list container: its 4px backdrop blur only quiets the wallpaper texture behind the text, and menus/popovers inside the list get a raised `z-index` as the safety net.
-- **Colours only, never layout** — no `display` / grid / size rules, so sidebar dragging, workbench push and window resizing behave exactly as before.
+- **Colours first, with two size tweaks** — no `display` / grid rules. Under 0.3 the skin only widens the transcript cap from the official 880px to 1160px (a manually dragged width still wins) and gives the transcript backing column 18px / 28px padding so the white box no longer hugs the text; sidebar dragging, workbench push and window resizing behave as before.
 - **Clean uninstall** — every write goes through a Cordis effect disposer; disabling the plugin restores the body attribute and `theme-color`.
 - **Built-in settings panel** — a floating entry (bottom-right, or <kbd>Alt</kbd>+<kbd>B</kbd>) for glass opacity, blur, wallpaper scrim, text colour and accent colour, plus a **replaceable wallpaper** (bundled image / local file / image URL) that applies instantly and persists in `localStorage`.
 - **Presentation-only** — no host services, no Cordis events, no session data, no model requests.
@@ -54,7 +54,7 @@ dsh-skin-beach-chatgpt/
 
 | Item | Version |
 | --- | --- |
-| DeepSeek Harness | ≥ 0.1.2 (the `web` profile, i.e. the GUI started by `dsh web`) |
+| DeepSeek Harness | **0.3.0-rc.3** (verified on Desktop; the `web` profile under `dsh web` works the same way) |
 | Node.js | ≥ 20 (install / build only) |
 | pnpm | ≥ 9 (profile dependencies are managed by pnpm) |
 
@@ -98,6 +98,11 @@ dsh plugin --profile web add github:lingstudy-J/dsh-skin-beach-chatgpt
 ```powershell
 # Windows PowerShell: quote git-style specs
 dsh plugin --profile web add 'github:lingstudy-J/dsh-skin-beach-chatgpt'
+```
+
+```powershell
+# Desktop app: install into the desktop profile (`web` → `desktop`)
+dsh plugin --profile desktop add 'github:lingstudy-J/dsh-skin-beach-chatgpt'
 ```
 
 > For the desktop app (`dsh --profile desktop`) replace `web` with `desktop`.
@@ -167,7 +172,7 @@ Manual control:
 
 ## Verifying the install
 
-After restarting DSH, open the GUI (default <http://127.0.0.1:3080>) and check:
+After restarting DSH, open the GUI (`dsh web` defaults to <http://127.0.0.1:3080>; on Desktop just look at the app window) and check:
 
 1. the beach wallpaper should be visible, with the sidebar and composer rendered as translucent glass;
 2. in the DevTools console:

@@ -1,6 +1,6 @@
 # 海边 ChatGPT 娘 · dsh-skin-beach-chatgpt
 
-> DeepSeek Harness Web GUI 的**整页壁纸皮肤插件**：一张 4K 海边壁纸铺满界面，
+> DeepSeek Harness（Web GUI / Desktop）的**整页壁纸皮肤插件**：一张 4K 海边壁纸铺满界面，
 > 侧栏 / 顶栏 / 输入器 / 用户气泡改为玻璃拟态面板，亮暗主题各自套用「晨光海面」与「暮色海面」两套色板。
 
 | 亮色主题 | 暗色主题 |
@@ -18,7 +18,7 @@
 - **一张连续的壁纸 + 两层可调玻璃**：壁纸只在 body 上画一次（`fixed` + `cover`），布局列本身透明，所以这张图从左栏到对话区是连续的；会话内容层与侧栏各自叠一层极轻的承托（默认 56% / 57%，正文那层用**灰青白**而不是暖白），**壁纸始终是主角**——没有任何一层是白板。壁纸之上还有一层 6% 的灰青薄雾，只用来压一压天空与海面的高光。
 - **不碰 DSH 的弹层**：设置弹框、菜单、toast、代码块用到的语义 token 与层叠上下文全部保持官方行为——皮肤不覆盖它们的底色，也不在承载弹层的容器上加 `backdrop-filter`（那会把弹框压回容器所在的那一层）。**唯一例外**是侧栏列表容器：它的 4px 背景模糊只为压掉文字背后的壁纸纹理，并且已把列表内菜单/弹层的 `z-index` 抬到列表之上作兜底。
 - **亮暗双主题**：亮色是「晨光海面」，暗色是「暮色海面」（同一张壁纸压暗成暮色，界面层换深色玻璃）。面板里的**外观模式**可选**跟随系统**（默认，亮暗都提供）或**始终浅色**（摘掉宿主的暗色标记，让 DSH 也走亮色分支，避免"浅色壁纸 + 深色弹框"的混搭）。
-- **只改颜色，不改布局**：不触碰 `display` / 网格 / 尺寸，因此侧栏宽度联动、工作台推挤、窗口缩放都不受影响。
+- **以配色为主，只动两处尺寸**：不触碰 `display` / 网格；0.3 下只做了两处可读性调整——把会话内容宽度上限从官方的 880px 提到 1160px（仍尊重手动拖过的宽度），并给正文底衬列加 18px / 28px 内边距，让白框不再紧贴文字。侧栏宽度联动、工作台推挤、窗口缩放照常。
 - **卸载即复原**：所有写入都注册为 Cordis effect 还原器，插件停用后 body 属性与 `theme-color` 自动回到原值。
 - **自带设置面板**：右下角悬浮入口（<kbd>Alt</kbd>+<kbd>B</kbd> 开合），可调玻璃实度、模糊、壁纸遮罩、文字颜色、强调色；**壁纸可换**——内置图 / 本地图片 / 图片链接三选一，改完即时生效并存进浏览器本地存储。
 - **纯展示层**：不注册服务、不发 Cordis 事件、不读写会话数据、不触碰模型请求。
@@ -53,7 +53,7 @@ dsh-skin-beach-chatgpt/
 
 | 项 | 要求 |
 | --- | --- |
-| DeepSeek Harness | ≥ 0.1.2（`web` profile，即 `dsh web` 启动的 GUI） |
+| DeepSeek Harness | **0.3.0-rc.3**（Desktop 实测；`dsh web` 的 `web` profile 同理） |
 | Node.js | ≥ 20（仅安装/构建时需要） |
 | pnpm | ≥ 9（profile 依赖由 pnpm 管理） |
 
@@ -97,6 +97,11 @@ dsh plugin --profile web add github:lingstudy-J/dsh-skin-beach-chatgpt
 ```powershell
 # Windows PowerShell：git 形式的 spec 建议加引号
 dsh plugin --profile web add 'github:lingstudy-J/dsh-skin-beach-chatgpt'
+```
+
+```powershell
+# 桌面端（Desktop）：装到 desktop profile，把 web 换成 desktop
+dsh plugin --profile desktop add 'github:lingstudy-J/dsh-skin-beach-chatgpt'
 ```
 
 > 桌面端（`dsh --profile desktop`）把 `web` 换成 `desktop` 即可。
@@ -166,7 +171,7 @@ dsh web --dump-config | grep -A2 ui-skin-beach-chatgpt
 
 ## 验证安装成功
 
-重启 DSH 后，在浏览器里打开 GUI（默认 <http://127.0.0.1:3080>），然后：
+重启 DSH 后打开 GUI（`dsh web` 默认在 <http://127.0.0.1:3080>；Desktop 直接看应用窗口），然后：
 
 1. 页面应立即显示海边壁纸，侧栏与输入框呈半透明玻璃质感；
 2. 打开 DevTools 控制台：
