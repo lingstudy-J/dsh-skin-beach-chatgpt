@@ -341,6 +341,8 @@ check('浮层被移除后自动挂回', body.querySelectorAll('.dsh-beach-host')
 // ── 外观：默认跟随宿主，只有"始终浅色"档才摘除暗色标记 ────────
 const settle = () => new Promise(resolve => setTimeout(resolve, 5))
 check('样式表含暗色分支', styleText.includes('[data-ds-dark-theme]'), true)
+check('暗色块重绑 --dsw-alias-bg-base（否则被宿主暗色 token 盖回深底）', /body\[data-dsh-beach-chatgpt\]\[data-ds-dark-theme\][^{]*\{[^}]*--dsw-alias-bg-base: transparent/s.test(styleText), true)
+check('暗色输入框用深色 --beach-input-rgb', /body\[data-dsh-beach-chatgpt\]\[data-ds-dark-theme\][^{]*\{[^}]*--beach-input-rgb: 20 32 34/s.test(styleText), true)
 
 document.body.setAttribute('data-ds-dark-theme', '')
 await settle()

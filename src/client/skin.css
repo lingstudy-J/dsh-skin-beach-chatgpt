@@ -163,6 +163,7 @@ body[data-dsh-beach-chatgpt][data-ds-dark-theme] {
   --beach-code-inline-bg: rgba(82, 124, 117, 0.28);
 
   --beach-glass-rgb: 20 32 34;
+  --beach-input-rgb: 20 32 34;
   --beach-scrim-rgb: 18 30 32;
   --beach-glass-alpha: 0.68;
   --beach-panel-alpha: 0.80;
@@ -183,6 +184,25 @@ body[data-dsh-beach-chatgpt][data-ds-dark-theme] {
   --dsw-alias-border-l1: rgba(148, 190, 186, 0.18);
   --dsw-alias-border-l2: rgba(148, 190, 186, 0.30);
   --dsw-alias-markdown-inline-code: var(--beach-code-inline-bg);
+
+  /* 0.3 的暗色 token 写在 body[data-ds-dark-theme] 里：特异性与皮肤的
+     body[data-dsh-beach-chatgpt] 相同（0,1,1），但它们的规则后加载，于是
+     把皮肤在亮色块里重绑的 token 整批打回官方暗色 ——
+     --dsw-alias-bg-base 变回不透明深底 rgb(21,21,23)，会话列整块变黑、
+     把 body 的壁纸盖住（暗色下界面全黑、输入框还是亮色就是它）。暗色块里
+     把这批覆盖再声明一遍：[data-dsh-beach-chatgpt][data-ds-dark-theme]
+     是 (0,2,1)，赢过 (0,1,1)。label / brand / scrollbar 同理。 */
+  --dsw-alias-bg-base: transparent;
+  --dsw-alias-label-primary: var(--beach-ink);
+  --dsw-alias-label-primary-bluish: var(--beach-sea-deep);
+  --dsw-alias-label-secondary: var(--beach-ink-soft);
+  --dsw-alias-label-tertiary: var(--beach-ink-faint);
+  --dsw-alias-label-caption: var(--beach-ink-faint);
+  --dsw-alias-label-dimmed: var(--beach-ink-faint);
+  --dsw-alias-markdown-placeholder: var(--beach-ink-faint);
+  --dsw-alias-brand-primary: var(--beach-sea);
+  --dsw-alias-scrollbar-bg-l1: var(--beach-scroll-thumb);
+  --dsw-alias-scrollbar-hover-l1: var(--beach-scroll-thumb-hover);
 }
 
 /* ── 文字颜色预设（面板可切：冷墨 / 暖褐 / 高对比） ───────── */
@@ -714,4 +734,3 @@ body[data-dsh-beach-chatgpt] * {
 body[data-dsh-beach-chatgpt] :focus-visible {
   outline-color: var(--beach-sea);
 }
-
